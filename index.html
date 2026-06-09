@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>k8sdoc - Kubernetes  AI Assistant</title>
+<meta name="google-site-verification" content="HC2AyVt799CTZvCbOIuRZa6qzsU725H7dmiK0891NY4" />
+<meta name="description" content="Ask your Kubernetes cluster anything in plain English. k8sdoc diagnoses real issues, analyzes logs, and scans security powered by a local LLM. No data leaves your network.">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0D1117;--sf:#161B22;--sf2:#1C2333;--bd:#30363D;
+  --blue:#5B8FFF;--green:#3DE87A;--amber:#F0883E;--red:#F85149;
+  --txt:#E6EDF3;--sub:#B0BAC6;--muted:#8B949E;--dim:#21262D;
+  --mono:'SF Mono','Fira Code',Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  --max:1160px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);
+  line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+
+
+.eyebrow{
+  display:inline-flex;align-items:center;gap:7px;
+  background:rgba(91,143,255,.08);border:1px solid rgba(91,143,255,.2);
+  border-radius:20px;padding:5px 14px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.5px;
+  color:var(--blue);text-transform:uppercase;margin-bottom:20px
+}
+.eyebrow.green{background:rgba(61,232,122,.07);border-color:rgba(61,232,122,.2);color:var(--green)}
+h1{font-family:var(--mono);font-size:clamp(34px,5.5vw,62px);
+  font-weight:700;line-height:1.08;letter-spacing:-2px;margin-bottom:22px}
+h2{font-family:var(--mono);font-size:clamp(26px,3.5vw,42px);
+  font-weight:700;line-height:1.15;letter-spacing:-1px;margin-bottom:14px}
+h3{font-size:16px;font-weight:700;margin-bottom:7px}
+.lead{font-size:clamp(15px,1.8vw,18px);color:var(--sub);
+  line-height:1.75;max-width:500px;margin-bottom:32px}
+.section-lead{font-size:16px;color:var(--muted);line-height:1.7;
+  max-width:560px;margin-bottom:48px}
+
+
+.btn{display:inline-flex;align-items:center;gap:8px;
+  padding:11px 22px;border-radius:8px;font-size:14px;font-weight:600;
+  cursor:pointer;transition:all .15s;white-space:nowrap;border:none}
+.btn-blue{background:var(--blue);color:#000}
+.btn-blue:hover{background:#79b8ff;transform:translateY(-1px)}
+.btn-outline{background:transparent;color:var(--txt);
+  border:1px solid var(--bd)}
+.btn-outline:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.btn-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+
+nav{
+  position:sticky;top:0;z-index:200;height:58px;
+  background:rgba(13,17,23,.88);backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(48,54,61,.6);
+  display:flex;align-items:center;padding:0 5%;gap:0
+}
+.nav-logo{font-family:var(--mono);font-size:19px;font-weight:700;
+  letter-spacing:-.5px;flex-shrink:0}
+.nav-logo .b{color:var(--blue)}.nav-logo .g{color:var(--green)}
+.nav-links{display:flex;gap:24px;margin-left:auto;margin-right:28px}
+.nav-links a{color:var(--muted);font-size:13.5px;transition:color .15s}
+.nav-links a:hover{color:var(--txt)}
+.nav-gh{
+  display:flex;align-items:center;gap:6px;
+  border:1px solid var(--bd);border-radius:7px;
+  padding:5px 14px;font-size:13px;color:var(--sub);
+  transition:border-color .15s,color .15s
+}
+.nav-gh:hover{border-color:var(--blue);color:var(--txt)}
+.nav-hamburger{display:none;flex-direction:column;gap:5px;
+  background:none;border:none;cursor:pointer;padding:4px;margin-left:auto}
+.nav-hamburger span{display:block;width:22px;height:2px;background:var(--sub);border-radius:2px}
+.mobile-menu{display:none;flex-direction:column;gap:0;
+  background:var(--sf);border-bottom:1px solid var(--bd)}
+.mobile-menu a{padding:14px 5%;color:var(--sub);font-size:15px;
+  border-bottom:1px solid var(--bd);transition:color .1s}
+.mobile-menu a:hover{color:var(--txt)}
+.mobile-menu.open{display:flex}
+
+
+.hero{
+  max-width:var(--max);margin:0 auto;
+  padding:88px 5% 72px;
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:56px;align-items:center
+}
+.hero-accent{
+  display:inline-block;
+  background:linear-gradient(90deg,var(--blue),var(--green));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text
+}
+
+
+.terminal{
+  background:var(--sf);border:1px solid var(--bd);
+  border-radius:12px;overflow:hidden;
+  box-shadow:0 32px 96px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.03);
+  font-family:var(--mono);font-size:12.5px
+}
+.term-bar{
+  background:var(--dim);padding:11px 16px;
+  display:flex;align-items:center;gap:7px;
+  border-bottom:1px solid var(--bd)
+}
+.dot{width:11px;height:11px;border-radius:50%}
+.dot-r{background:#FF5F57}.dot-y{background:#FEBC2E}.dot-g{background:#28C840}
+.term-label{margin:0 auto;transform:translateX(-18px);
+  font-size:11px;color:var(--muted)}
+.term-body{padding:18px 20px;min-height:320px;
+  display:flex;flex-direction:column;gap:0;overflow:hidden}
+.tl{display:flex;gap:6px;align-items:baseline;
+  line-height:1.6;flex-wrap:wrap}
+.tp{color:var(--green)}.tu{color:var(--txt)}.ta{color:var(--muted)}
+.th{color:var(--blue)}.tc{color:var(--green)}.te{color:var(--red)}
+.tw{color:var(--amber)}
+.t-gap{height:9px}
+.t-badge{display:inline-block;padding:1px 7px;border-radius:4px;
+  font-size:10.5px;margin-right:6px}
+.bh{background:rgba(248,81,73,.12);color:var(--red);border:1px solid rgba(248,81,73,.25)}
+.bm{background:rgba(240,136,62,.1);color:var(--amber);border:1px solid rgba(240,136,62,.2)}
+.bo{background:rgba(61,232,122,.08);color:var(--green);border:1px solid rgba(61,232,122,.2)}
+.cursor{display:inline-block;width:2px;height:13px;
+  background:var(--blue);vertical-align:middle;margin-left:2px;
+  animation:blink .8s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+
+.divider{border:none;border-top:1px solid var(--bd);margin:0}
+
+
+.section{padding:88px 5%;max-width:var(--max);margin:0 auto}
+.section-wide{padding:80px 5%;border-top:1px solid var(--bd)}
+
+
+.feat-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  border:1px solid var(--bd);border-radius:12px;overflow:hidden;
+  background:var(--bd);gap:1px
+}
+.feat{background:var(--sf);padding:30px 28px;transition:background .18s}
+.feat:hover{background:var(--sf2)}
+.feat-ico{font-size:26px;margin-bottom:14px;display:block}
+.feat h3{font-size:15px;font-weight:700;margin-bottom:7px;color:var(--txt)}
+.feat p{font-size:13px;color:var(--muted);line-height:1.65}
+
+
+.pipeline{display:grid;grid-template-columns:1fr 28px 1fr 28px 1fr;
+  gap:0;align-items:center;margin-top:48px}
+.pipe{background:var(--sf);border:1px solid var(--bd);
+  border-radius:10px;padding:28px 24px;height:100%}
+.pipe-num{
+  width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:12px;font-weight:700;
+  color:#000;margin-bottom:14px;flex-shrink:0
+}
+.p1 .pipe-num{background:var(--blue)}
+.p2 .pipe-num{background:var(--green)}
+.p3 .pipe-num{background:var(--amber)}
+.pipe h3{font-size:15px;margin-bottom:8px}
+.pipe p{font-size:13px;color:var(--muted);line-height:1.6}
+.pipe-arrow{display:flex;align-items:center;justify-content:center;
+  font-size:18px;color:var(--bd)}
+
+
+.privacy{
+  background:var(--sf);border:1px solid rgba(61,232,122,.18);
+  border-radius:16px;padding:60px;
+  display:grid;grid-template-columns:1fr 1fr;gap:52px;
+  align-items:center
+}
+.priv-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.priv-item{display:flex;gap:14px;align-items:flex-start}
+.priv-ico{font-size:22px;flex-shrink:0;margin-top:1px}
+.priv-title{font-weight:600;font-size:14px;margin-bottom:3px}
+.priv-desc{font-size:13px;color:var(--muted);line-height:1.5}
+
+
+.install-grid{display:grid;grid-template-columns:repeat(4,1fr);
+  gap:16px;margin-top:44px}
+.install-step{background:var(--sf);border:1px solid var(--bd);
+  border-radius:10px;padding:24px 20px}
+.step-n{font-family:var(--mono);font-size:10px;color:var(--blue);
+  font-weight:700;text-transform:uppercase;letter-spacing:1.5px;
+  margin-bottom:10px}
+.install-step h3{font-size:14px;margin-bottom:12px;color:var(--txt)}
+.code{background:var(--dim);border:1px solid var(--bd);
+  border-radius:6px;padding:11px 13px;
+  font-family:var(--mono);font-size:11.5px;color:var(--green);
+  white-space:pre;overflow-x:auto;line-height:1.65}
+.code .cm{color:var(--muted)}
+
+
+.cta-wrap{
+  text-align:center;padding:100px 5%;
+  background:var(--sf);border-top:1px solid var(--bd)
+}
+.cta-wrap h2{margin-bottom:14px}
+.cta-wrap p{color:var(--muted);font-size:16px;
+  max-width:480px;margin:0 auto 36px}
+.cta-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+
+footer{border-top:1px solid var(--bd);padding:32px 5%;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:16px;color:var(--muted);font-size:13px}
+.footer-logo{font-family:var(--mono);font-weight:700;font-size:16px}
+.footer-links{display:flex;gap:24px}
+.footer-links a{color:var(--muted);transition:color .15s}
+.footer-links a:hover{color:var(--txt)}
+
+
+@media(prefers-reduced-motion:no-preference){
+  .fu{opacity:0;transform:translateY(20px);
+    transition:opacity .5s ease,transform .5s ease}
+  .fu.in{opacity:1;transform:none}
+  .fu.d1{transition-delay:.1s}
+  .fu.d2{transition-delay:.2s}
+}
+
+
+@media(max-width:900px){
+  .hero{grid-template-columns:1fr;gap:36px;padding:60px 5% 52px}
+  .feat-grid{grid-template-columns:1fr 1fr}
+  .pipeline{grid-template-columns:1fr}
+  .pipe-arrow{display:none}
+  .privacy{grid-template-columns:1fr;padding:36px}
+  .install-grid{grid-template-columns:1fr 1fr}
+  .nav-links,.nav-gh{display:none}
+  .nav-hamburger{display:flex}
+  .section{padding:64px 5%}
+}
+@media(max-width:600px){
+  .feat-grid{grid-template-columns:1fr}
+  .install-grid{grid-template-columns:1fr}
+  .priv-grid{grid-template-columns:1fr}
+  h1{letter-spacing:-1px}
+  .privacy{padding:28px 22px}
+}
+</style>
+</head>
+<body>
+
+
+<nav>
+  <div class="nav-logo"><span class="b">k8s</span><span class="g">doc</span></div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how-it-works">How it works</a>
+    <a href="#install">Install</a>
+  </div>
+  <a href="https://github.com/k8sdoc/k8sdoc" class="nav-gh" target="_blank">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+    GitHub
+  </a>
+  <button class="nav-hamburger" onclick="toggleMenu()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#features" onclick="toggleMenu()">Features</a>
+  <a href="#how-it-works" onclick="toggleMenu()">How it works</a>
+  <a href="#install" onclick="toggleMenu()">Install</a>
+  <a href="https://github.com/k8sdoc/k8sdoc" target="_blank">GitHub ↗</a>
+</div>
+
+
+<div class="hero">
+  <div class="fu">
+    <div class="eyebrow green">● Runs entirely on your hardware</div>
+    <h1>Kubernetes<br>diagnostics that<br><span class="hero-accent">just work.</span></h1>
+    <p class="lead">Ask your cluster anything in plain English. k8sdoc fetches live data, identifies the real issue, and gives you the exact command to fix it - powered by a local AI model. No cloud. No API keys. No data leaves.</p>
+    <div class="btn-actions">
+      <a href="#install" class="btn btn-blue">Get started →</a>
+      <a href="#how-it-works" class="btn btn-outline">See how it works</a>
+    </div>
+  </div>
+
+  <div class="terminal fu d1">
+    <div class="term-bar">
+      <span class="dot dot-r"></span>
+      <span class="dot dot-y"></span>
+      <span class="dot dot-g"></span>
+      <span class="term-label">k8sdoc</span>
+    </div>
+    <div class="term-body" id="term"></div>
+  </div>
+</div>
+
+
+<section class="section" id="features">
+  <div class="fu"><div class="eyebrow">Capabilities</div>
+  <h2>Everything in one<br>conversation.</h2>
+  <p class="section-lead">From a simple pod list to a full security audit - k8sdoc handles it all without leaving the chat window.</p></div>
+  <div class="feat-grid fu d1">
+    <div class="feat">
+      <span class="feat-ico">💬</span>
+      <h3>Natural language</h3>
+      <p>Type the way you think. Handles typos, follow-up references, and multi-turn context. "Why is that nginx pod crashing?" just works.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-ico">🔍</span>
+      <h3>Deep diagnostics</h3>
+      <p>Auto-describes failing pods and reads actual Kubernetes events. Identifies ImagePullBackOff, CrashLoopBackOff, and OOMKill with exact fixes.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-ico">🔒</span>
+      <h3>Security scanning</h3>
+      <p>Finds privileged containers, root-user pods, missing resource limits, and untagged images by reading securityContext directly from the API.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-ico">📋</span>
+      <h3>YAML linting</h3>
+      <p>Drag-drop any manifest for a full static analysis - 30+ rules covering selector mismatches, missing probes, secrets in plain env vars, and more.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-ico">⇄</span>
+      <h3>kdoctor integration</h3>
+      <p>Reads NetReach, AppHttpHealthy, and Netdns probe results. AI diagnoses network failures using measured success rates, not guesswork.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-ico">▶</span>
+      <h3>One-click commands</h3>
+      <p>Diagnostic kubectl commands appear as buttons below every AI response. Click to run - output streams back with analysis. Read-only allowlist only.</p>
+    </div>
+  </div>
+</section>
+
+
+<div class="section-wide" id="how-it-works">
+  <div class="section fu" style="padding-top:0;padding-bottom:0">
+    <div class="eyebrow">Architecture</div>
+    <h2>Two-stage pipeline.<br>Zero hallucination.</h2>
+    <p class="section-lead">The AI classifies your intent, Go fetches real cluster data, and the response is grounded in facts - not imagination. For simple yes/no questions, the model is bypassed entirely.</p>
+    <div class="pipeline">
+      <div class="pipe p1">
+        <div class="pipe-num">1</div>
+        <h3>Classify</h3>
+        <p>A fast LLM call reads your message and recent conversation history. Returns structured JSON - intent, resource name, what data to fetch, how to respond.</p>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe p2">
+        <div class="pipe-num">2</div>
+        <h3>Fetch</h3>
+        <p>The Go engine calls the Kubernetes API directly with no kubectl subprocess. Fetches exactly what the classifier requested and resolves partial pod names automatically.</p>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe p3">
+        <div class="pipe-num">3</div>
+        <h3>Respond</h3>
+        <p>Live cluster data is injected into the prompt before the response streams. The model only sees real names and real states - hallucination is structurally prevented.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<section class="section fu">
+  <div class="privacy">
+    <div>
+      <div class="eyebrow green">Privacy first</div>
+      <h2>Your data never<br>leaves your network.</h2>
+      <p style="color:var(--sub);font-size:15px;line-height:1.75;margin-top:14px">Unlike cloud-based tools that send pod names, error logs, and configuration details to external APIs, k8sdoc runs the AI model entirely on your own hardware - on the same machine that manages your cluster.</p>
+    </div>
+    <div class="priv-grid">
+      <div class="priv-item">
+        <span class="priv-ico">🖥️</span>
+        <div><div class="priv-title">On-device model</div><div class="priv-desc">Qwen2.5-Coder via Ollama. Runs on your GPU.</div></div>
+      </div>
+      <div class="priv-item">
+        <span class="priv-ico">🔑</span>
+        <div><div class="priv-title">No API keys</div><div class="priv-desc">Zero external credentials needed to operate.</div></div>
+      </div>
+      <div class="priv-item">
+        <span class="priv-ico">✈️</span>
+        <div><div class="priv-title">Air-gap ready</div><div class="priv-desc">Works fully offline after the initial model pull.</div></div>
+      </div>
+      <div class="priv-item">
+        <span class="priv-ico">💸</span>
+        <div><div class="priv-title">No usage fees</div><div class="priv-desc">Run thousands of queries. The cost is the same.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<div class="section-wide" id="install">
+  <div class="section fu" style="padding-top:0;padding-bottom:0">
+    <div class="eyebrow">Get started</div>
+    <h2>Running in minutes.</h2>
+    <p class="section-lead">k8sdoc is a single binary. No sidecars, no cluster-side deployments, no runtime dependencies beyond Ollama. Your kubeconfig is read automatically.</p>
+    <div class="install-grid">
+      <div class="install-step">
+        <div class="step-n">Step 01</div>
+        <h3>Install Ollama</h3>
+        <div class="code">curl -fsSL \
+  https://ollama.ai/install.sh | sh
+
+ollama pull qwen2.5-coder:14b</div>
+      </div>
+      <div class="install-step">
+        <div class="step-n">Step 02</div>
+        <h3>Install k8sdoc</h3>
+        <div class="code">go install \
+  github.com/k8sdoc/k8sdoc
+
+<span class="cm"># or build from source</span>
+make deps && make build</div>
+      </div>
+      <div class="install-step">
+        <div class="step-n">Step 03</div>
+        <h3>Connect to Ollama</h3>
+        <div class="code">k8sdoc auth add \
+  --backend ollama \
+  --model qwen2.5-coder:14b \
+  --baseurl http://localhost:11434</div>
+      </div>
+      <div class="install-step">
+        <div class="step-n">Step 04</div>
+        <h3>Start &amp; open</h3>
+        <div class="code">k8sdoc serve --port 8080
+
+<span class="cm"># Open http://localhost:8080</span>
+<span class="cm"># Start asking questions →</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="cta-wrap fu">
+  <div class="eyebrow" style="justify-content:center">Open source</div>
+  <h2>Your cluster. Your hardware.<br><span class="hero-accent">Your AI.</span></h2>
+  <p>Built in Go. No vendor lock-in. No cloud dependency. No telemetry. Just a binary and your cluster.</p>
+  <div class="cta-actions">
+    <a href="#install" class="btn btn-blue">Get k8sdoc →</a>
+    <a href="https://github.com/k8sdoc/k8sdoc" class="btn btn-outline" target="_blank">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+      Star on GitHub
+    </a>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo"><span style="color:var(--blue)">k8s</span><span style="color:var(--green)">doc</span></div>
+  <div class="footer-links">
+    <a href="#features">Features</a>
+    <a href="#how-it-works">Architecture</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/k8sdoc/k8sdoc" target="_blank">GitHub</a>
+  </div>
+  <div>MIT License · Built with Go</div>
+</footer>
+
+<script>
+
+function toggleMenu(){
+  document.getElementById('mobileMenu').classList.toggle('open')
+}
+
+
+const LINES = [
+  {t:'prompt', s:'why is nginx-crash crashing?'},
+  {t:'gap'},
+  {t:'row', parts:[
+    {c:'ta', s:'Fetching pod data across namespaces...'}
+  ]},
+  {t:'row', parts:[
+    {c:'ta', s:'Pod '},
+    {c:'th', s:'nginx-crash-66db745d57-sqkkn'},
+    {c:'ta', s:' - 34 restarts, not ready'}
+  ]},
+  {t:'gap-sm'},
+  {t:'badge', cls:'bh', label:'HIGH', s:' Container exits with code 1'},
+  {t:'row', parts:[
+    {c:'ta', s:'  Command: '},
+    {c:'tc', s:'["/bin/sh","-c","exit 1"]'}
+  ]},
+  {t:'gap-sm'},
+  {t:'row', parts:[{c:'ta', s:'  Fix:'}]},
+  {t:'row', parts:[
+    {c:'tc', s:'  kubectl set image deployment/nginx-crash nginx=nginx:latest'}
+  ]},
+  {t:'gap'},
+  {t:'prompt', s:'are there any mysql pods?'},
+  {t:'gap'},
+  {t:'row', parts:[
+    {c:'te', s:'✗ No'},
+    {c:'ta', s:' - no resources matching "mysql" found (11 pods checked)'}
+  ]},
+  {t:'gap'},
+  {t:'prompt', s:'security scan'},
+  {t:'gap'},
+  {t:'badge', cls:'bh', label:'HIGH', s:' 12 containers may run as root'},
+  {t:'badge', cls:'bm', label:'MED',  s:' 15 missing allowPrivilegeEscalation: false'},
+  {t:'badge', cls:'bo', label:'OK',   s:' 0 privileged containers detected'},
+  {t:'gap'},
+  {t:'cursor'}
+];
+
+const term = document.getElementById('term');
+let idx = 0;
+
+function mkEl(line){
+  if(line.t === 'gap'){
+    const d = document.createElement('div');
+    d.style.height = '10px'; return d;
+  }
+  if(line.t === 'gap-sm'){
+    const d = document.createElement('div');
+    d.style.height = '4px'; return d;
+  }
+  const d = document.createElement('div');
+  d.className = 'tl';
+  if(line.t === 'prompt'){
+    d.innerHTML = `<span class="tp">❯</span><span class="tu"> ${line.s}</span>`;
+  } else if(line.t === 'row'){
+    d.innerHTML = line.parts.map(p=>`<span class="${p.c}">${p.s}</span>`).join('');
+  } else if(line.t === 'badge'){
+    d.innerHTML = `<span class="t-badge ${line.cls}">${line.label}</span><span class="ta">${line.s}</span>`;
+  } else if(line.t === 'cursor'){
+    d.innerHTML = `<span class="tp">❯</span><span class="cursor"></span>`;
+  }
+  return d;
+}
+
+function tick(){
+  if(idx >= LINES.length) return;
+  const line = LINES[idx++];
+  term.appendChild(mkEl(line));
+  term.scrollTop = term.scrollHeight;
+  const delay = line.t==='gap' ? 550
+    : line.t==='prompt' ? 820
+    : line.t==='cursor' ? 0 : 70;
+  if(idx < LINES.length) setTimeout(tick, delay);
+}
+setTimeout(tick, 700);
+
+
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('in') });
+},{threshold:0.1});
+document.querySelectorAll('.fu').forEach(el=>obs.observe(el));
+</script>
+</body>
+</html>
